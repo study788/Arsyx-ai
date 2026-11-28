@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "EncryptedConversation": {
+      "title": "EncryptedConversation",
+      "description": "An end-to-end encrypted conversation thread owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "encryptedTitle": {
+          "type": "string",
+          "description": "Client-side AES-256-GCM encrypted conversation title."
+        },
+        "encryptedPreview": {
+          "type": "string",
+          "description": "Client-side AES-256-GCM encrypted latest message snippet."
+        },
+        "persona": {
+          "type": "string",
+          "enum": ["COMPANION", "ANALYST", "CREATIVE", "COACH"],
+          "description": "Conversational persona mode for Arsyx AI."
+        },
+        "cipherSuite": {
+          "type": "string",
+          "description": "Encryption cipher suite identifier (AES-256-GCM)."
+        },
+        "keyVersion": {
+          "type": "integer",
+          "description": "Client key version used for payload encryption."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of encrypted messages in this conversation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the conversation was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the conversation was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "encryptedTitle",
+        "encryptedPreview",
+        "persona",
+        "cipherSuite",
+        "keyVersion",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedMessage": {
+      "title": "EncryptedMessage",
+      "description": "An individual end-to-end encrypted chat message inside a user's conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Denormalized owner UID matching request.auth.uid."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Parent conversation document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message author role in the conversation."
+        },
+        "encryptedText": {
+          "type": "string",
+          "description": "Client-side AES-256-GCM encrypted message body."
+        },
+        "hasAttachment": {
+          "type": "boolean",
+          "description": "Whether the user turn included an inline photo attachment."
+        },
+        "cipherSuite": {
+          "type": "string",
+          "description": "Encryption cipher suite identifier (AES-256-GCM)."
+        },
+        "keyVersion": {
+          "type": "integer",
+          "description": "Client key version used for payload encryption."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was committed (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "conversationId",
+        "role",
+        "encryptedText",
+        "hasAttachment",
+        "cipherSuite",
+        "keyVersion",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/EncryptedConversation" },
+      "description": "User-scoped end-to-end encrypted conversation metadata."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/EncryptedMessage" },
+      "description": "Append-only end-to-end encrypted messages belonging to a user's conversation."
+    }
+  }
+}

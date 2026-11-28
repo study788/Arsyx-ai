@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPersona(persona) {
+      return persona is string && persona in ['COMPANION', 'ANALYST', 'CREATIVE', 'COACH'];
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.encryptedTitle is string && data.encryptedTitle.size() >= 1 && data.encryptedTitle.size() <= 4096 &&
+             data.encryptedPreview is string && data.encryptedPreview.size() >= 1 && data.encryptedPreview.size() <= 4096 &&
+             isValidPersona(data.persona) &&
+             data.cipherSuite is string && data.cipherSuite == 'AES-256-GCM' &&
+             data.keyVersion is int && data.keyVersion >= 1 && data.keyVersion <= 1000 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.encryptedText is string && data.encryptedText.size() >= 1 && data.encryptedText.size() <= 65536 &&
+             data.hasAttachment is bool &&
+             data.cipherSuite is string && data.cipherSuite == 'AES-256-GCM' &&
+             data.keyVersion is int && data.keyVersion >= 1 && data.keyVersion <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'encryptedTitle', 'encryptedPreview', 'persona',
+                         'cipherSuite', 'keyVersion', 'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'encryptedTitle', 'encryptedPreview', 'persona',
+                         'cipherSuite', 'keyVersion', 'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidConversation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().cipherSuite == existing().cipherSuite &&
+                       incoming().keyVersion == existing().keyVersion &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'encryptedTitle', 'encryptedPreview', 'persona', 'messageCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId) && isValidId(conversationId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'conversationId', 'role', 'encryptedText',
+                           'hasAttachment', 'cipherSuite', 'keyVersion', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'conversationId', 'role', 'encryptedText',
+                           'hasAttachment', 'cipherSuite', 'keyVersion', 'createdAt'
+                         ]) &&
+                         isValidMessage(incoming(), userId, conversationId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+  }
+}

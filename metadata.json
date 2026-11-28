@@ -1,0 +1,6 @@
+{
+  "name": "Arsyx AI",
+  "description": "A powerful daily-life conversational AI assistant founded by Mohammed Arsath H, featuring voice recognition, real-time streaming responses, and end-to-end encrypted cloud history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

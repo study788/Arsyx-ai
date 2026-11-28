@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Arsyx AI</string>
+    <string name="splash_subtext">Arsyx AI - Experience the Future of Conversation</string>
+    <string name="splash_founder_signature">Founded by Mohammed Arsath H</string>
+    <string name="splash_logo_cd">Arsyx AI emblem</string>
+    <string name="auth_headline">Your Mind, Amplified</string>
+    <string name="auth_subhead">Human-grade intelligence for every daily question, secured with hardware-backed end-to-end encryption.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="e2ee_badge_label">AES-256-GCM E2EE</string>
+    <string name="input_placeholder">Ask Arsyx anything…</string>
+    <string name="new_chat">New Conversation</string>
+    <string name="live_voice_title">Live Voice Mode</string>
+    <string name="live_voice_listening">Listening to you…</string>
+    <string name="live_voice_thinking">Arsyx is thinking…</string>
+    <string name="live_voice_speaking">Arsyx is speaking…</string>
+    <string name="live_voice_idle">Tap orb to speak</string>
+    <string name="voice_permission_rationale">Microphone access lets you speak naturally with Arsyx AI hands-free.</string>
+    <string name="auto_speak_cd">Toggle auto-speak AI replies</string>
+    <string name="auto_send_voice">Auto-send voice</string>
+    <string name="voice_speed_cd">Adjust voice playback speed</string>
+    <string name="security_sheet_title">End-to-End Encryption</string>
+    <string name="sign_out">Sign Out</string>
+</resources>
